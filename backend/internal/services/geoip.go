@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	neturl "net/url"
+	"os"
 	"strings"
 	"time"
 )
@@ -41,32 +43,21 @@ func GetGeoIP(ipAddress string) GeoIPInfo {
 		return info
 	}
 
-	// Call IPinfo.io API (free tier allows 50k requests/month)
-	url := fmt.Sprintf("https://ipinfo.io/%s/json", ipAddress)
-
-	client := &http.Client{
-		Timeout: 5 * time.Second,
+	var country, region, city string
+	var ok bool
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("GEOIP_PROVIDER")), "internetdata") {
+		country, region, city, ok = lookupInternetData(ipAddress, strings.TrimSpace(os.Getenv("INTERNETDATA_API_KEY")))
+	} else {
+		country, region, city, ok = lookupIPInfo(ipAddress)
 	}
-
-	resp, err := client.Get(url)
-	if err != nil {
-		return info
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return info
-	}
-
-	var ipInfo IPInfoResponse
-	if err := json.NewDecoder(resp.Body).Decode(&ipInfo); err != nil {
+	if !ok {
 		return info
 	}
 
 	// Map the response to our structure
-	info.Country = cleanString(ipInfo.Country)
-	info.Region = cleanString(ipInfo.Region)
-	info.City = cleanString(ipInfo.City)
+	info.Country = cleanString(country)
+	info.Region = cleanString(region)
+	info.City = cleanString(city)
 
 	// Fallback for empty fields
 	if info.Country == "" {
@@ -80,6 +71,68 @@ func GetGeoIP(ipAddress string) GeoIPInfo {
 	}
 
 	return info
+}
+
+var geoHTTPClient = &http.Client{
+	Timeout: 5 * time.Second,
+}
+
+// lookupIPInfo calls IPinfo.io (free tier allows 50k requests/month)
+func lookupIPInfo(ipAddress string) (country, region, city string, ok bool) {
+	url := fmt.Sprintf("https://ipinfo.io/%s/json", ipAddress)
+
+	resp, err := geoHTTPClient.Get(url)
+	if err != nil {
+		return "", "", "", false
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return "", "", "", false
+	}
+
+	var ipInfo IPInfoResponse
+	if err := json.NewDecoder(resp.Body).Decode(&ipInfo); err != nil {
+		return "", "", "", false
+	}
+	return ipInfo.Country, ipInfo.Region, ipInfo.City, true
+}
+
+var internetDataBaseURL = "https://api.internetdata.io/"
+
+type internetDataResponse struct {
+	Location struct {
+		Country string `json:"country"`
+		Region  string `json:"region"`
+		City    string `json:"city"`
+	} `json:"location"`
+}
+
+// lookupInternetData calls InternetData: the country without a key, the region and city with one
+func lookupInternetData(ipAddress, apiKey string) (country, region, city string, ok bool) {
+	req, err := http.NewRequest(http.MethodGet, internetDataBaseURL+neturl.PathEscape(ipAddress), nil)
+	if err != nil {
+		return "", "", "", false
+	}
+	if apiKey != "" {
+		req.Header.Set("Authorization", "Bearer "+apiKey)
+	}
+
+	resp, err := geoHTTPClient.Do(req)
+	if err != nil {
+		return "", "", "", false
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return "", "", "", false
+	}
+
+	var data internetDataResponse
+	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {
+		return "", "", "", false
+	}
+	return data.Location.Country, data.Location.Region, data.Location.City, true
 }
 
 // GetCountryName returns full country name from country code

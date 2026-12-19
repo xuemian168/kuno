@@ -122,6 +122,8 @@ docker-compose -f docker-compose.hub.yml up -d
 | `NODE_ENV` | `production` | Node.js environment |
 | `RECOVERY_MODE` | `false` | Password recovery mode |
 | `JWT_SECRET` | *(auto-generated)* | JWT signing secret |
+| `GEOIP_PROVIDER` | `ipinfo` | Where article views get their visitor location: `ipinfo` or `internetdata` |
+| `INTERNETDATA_API_KEY` | *(unset)* | Optional [InternetData](https://internetdata.io) key: without one `internetdata` answers the country, with one also the region and city |
 | `WATCHTOWER_URL` | *(unset)* | Watchtower HTTP API, e.g. `http://watchtower:8080`; enables [one-click update](#one-click-update) |
 | `WATCHTOWER_TOKEN` | *(unset)* | Must match Watchtower's `WATCHTOWER_HTTP_API_TOKEN` |
 | `WATCHTOWER_IMAGE` | `ictrun/kuno` | Image Watchtower updates; change only if you pull KUNO through a mirror |

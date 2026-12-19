@@ -122,6 +122,8 @@ docker-compose -f docker-compose.hub.yml up -d
 | `NODE_ENV` | `production` | Node.js 环境 |
 | `RECOVERY_MODE` | `false` | 密码恢复模式 |
 | `JWT_SECRET` | *(自动生成)* | JWT 签名密钥 |
+| `GEOIP_PROVIDER` | `ipinfo` | 文章访问的访客位置来源：`ipinfo` 或 `internetdata` |
+| `INTERNETDATA_API_KEY` | *(不设置)* | 可选的 [InternetData](https://internetdata.io) 密钥：不设置时 `internetdata` 返回国家，设置后还返回地区和城市 |
 | `WATCHTOWER_URL` | *(不设置)* | Watchtower HTTP API 地址，例如 `http://watchtower:8080`；设置后启用[一键更新](#一键更新) |
 | `WATCHTOWER_TOKEN` | *(不设置)* | 必须与 Watchtower 的 `WATCHTOWER_HTTP_API_TOKEN` 一致 |
 | `WATCHTOWER_IMAGE` | `ictrun/kuno` | Watchtower 要更新的镜像；只有通过镜像加速地址拉取 KUNO 时才需要改 |
